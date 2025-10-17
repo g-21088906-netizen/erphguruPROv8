@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>eRPH Guru — Single File</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#f7f8fb; --card:#ffffff; --ink:#1f2a37; --muted:#6b7280; --brand:#2563eb;
+--line:#e5e7eb; --accent:#e0e7ff;
+}
+*{box-sizing:border-box}
+body{
+margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans", Arial, sans-serif;
+color:var(--ink); background:var(--bg);
+}
+header{
+position:sticky; top:0; z-index:5; background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));
+backdrop-filter:saturate(150%) blur(6px); border-bottom:1px solid var(--line);
+}
+.wrap{max-width:1100px; margin:0 auto; padding:1rem;}
+h1{margin:.25rem 0 0 0; font-size:1.25rem}
+.sub{color:var(--muted); font-size:.9rem}
+.grid{
+display:grid; gap:1rem; grid-template-columns: 1.1fr .9fr;
+}
+@media (max-width: 960px){ .grid{ grid-template-columns: 1fr; } }
+.card{
+background:var(--card); border:1px solid var(--line); border-radius:.75rem; padding:1rem;
+box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+.row{display:grid; gap:.75rem; grid-template-columns: repeat(12, 1fr); margin-bottom:.75rem;}
+label{font-size:.85rem; color:var(--muted); display:block; margin-bottom:.25rem}
+input[type="text"], input[type="date"], input[type="time"], select, textarea{
+width:100%; padding:.65rem .7rem; border:1px solid var(--line); border-radius:.5rem; background:#fff; color:var(--ink);
+outline:none; font-size:.95rem;
+}
+textarea{min-height:110px; resize:vertical}
+.pill{
+display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem; border:1px solid var(--line); border-radius:999px;
+background:#fff; cursor:pointer; font-size:.9rem;
+}
+.btn{
+display:inline-flex; align-items:center; gap:.5rem; padding:.625rem .9rem; border:1px solid var(--line);
+background:#fff; border-radius:.6rem; cursor:pointer; font-weight:600;
+}
+.btn.brand{ background:var(--brand); color:#fff; border-color:transparent; }
+.btn.ghost{ background:#fff; color:var(--ink); }
+.toolbar{display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.5rem}
+.muted{color:var(--muted); font-size:.9rem}
+.section-title{font-weight:700; margin:.25rem 0 .5rem 0}
+.stack{display:flex; flex-direction:column; gap:.5rem}
+.rtl{ direction: rtl; unicode-bidi: isolate-override; }
+.font-ar{ font-family: "Noto Naskh Arabic","Amiri",serif; }
+.preview{
+line-height:1.5; font-size:.98rem;
+}
+.preview h2{margin:.25rem 0 .5rem 0; font-size:1.1rem}
+.kv{display:grid; grid-template-columns: 160px 1fr; gap:.5rem .75rem; margin:.5rem 0 1rem 0; font-size:.95rem}
+.kv div.label{color:var(--muted)}
+.box{
+border:1px solid var(--line); border-radius:.5rem; padding:.75rem; background:#fff;
+}
+.chips{display:flex; flex-wrap:wrap; gap:.5rem}
+.chips .chip{
+padding:.25rem .5rem; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:.85rem
+}
+.hl{background:var(--accent)}
+.scroll{max-height:12.5rem; overflow:auto; border:1px solid var(--line); border-radius:.5rem; background:#fff}
+.w-12{grid-column: span 12}
+.w-6{grid-column: span 6}
+.w-4{grid-column: span 4}
+.w-3{grid-column: span 3}
+.w-2{grid-column: span 2}
+.danger{color:#b91c1c}
+footer{padding:2rem 0; color:var(--muted); text-align:center}
+small.code{font-family:ui-monospace,SFMono-Regular,Consolas,Monaco,monospace; background:#f3f4f6; padding:.15rem .35rem; border-radius:.35rem}
+.note{border-left:3px solid var(--brand); background:#f8faff; padding:.75rem 1rem; border-radius:.5rem}
+/* CETAK A4: HANYA PAPARKAN PANEL RPH */
+@media print {
+@page { size: A4 portrait; margin: 12mm; }
+body * { visibility: hidden; }
+#panelRPH, #panelRPH * { visibility: visible; }
+#panelRPH { position: absolute; left: 0; top: 0; width: 100%; }
+.no-print{ display:none !important; }
+.font-ar{ font-family:"Noto Naskh Arabic","Amiri",serif !important; }
+}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<h1>eRPH Guru <span class="muted">— Single File</span></h1>
+<div class="sub">Sokong Jawi/Arab • Simpan & Semak Rekod • Eksport CSV • Cetak A4 (RPH sahaja)</div>
+</div>
+</header>
+
+<main class="wrap">
+<div class="grid">
+<!-- KIRI: BORANG -->
+<section class="card">
+<div class="toolbar">
+<button class="btn ghost" id="btnToggleRTL" title="Toggle tulisan Jawi/Arab untuk Tajuk/SK/SP/Objektif">Jawi/Arab (RTL)</button>
+<span class="muted">Toggle ini hanya mempengaruhi medan: <strong>Tajuk, SK, SP, Objektif</strong>.</span>
+</div>
+
+<div class="row">
+<div class="w-4">
+<label>Tarikh</label>
+<input type="date" id="tarikh" required>
+</div>
+<div class="w-3">
+<label>Masa</label>
+<input type="time" id="masa" step="60">
+</div>
+<div class="w-2">
+<label>Tahun</label>
+<input type="text" id="tahun" placeholder="Contoh: 5">
+</div>
+<div class="w-3">
+<label>Kelas</label>
+<input type="text" id="kelas" placeholder="Contoh: Marwa">
+</div>
+</div>
+
+<div class="row">
+<div class="w-6">
+<label>Subjek</label>
+<input type="text" id="subjek" placeholder="Contoh: Bahasa Melayu">
+</div>
+<div class="w-6">
+<label>Unit/Topik</label>
+<input type="text" id="unit" placeholder="Contoh: Tatabahasa">
+</div>
+</div>
+
+<div class="row">
+<div class="w-12">
+<label>Tajuk</label>
+<input type="text" id="tajuk" placeholder="Contoh: Imbuhan meN- / Pen-">
+</div>
+</div>
+
+<div class="row">
+<div class="w-6">
+<label>SK (Standard Kandungan)</label>
+<textarea id="sk" placeholder="Tuliskan SK…"></textarea>
+</div>
+<div class="w-6">
+<label>SP (Standard Pembelajaran)</label>
+<textarea id="sp" placeholder="Tuliskan SP…"></textarea>
+</div>
+</div>
+
+<div class="row">
+<div class="w-12">
+<label>Objektif PdP</label>
+<textarea id="objektif" placeholder="Pada akhir PdP, murid dapat…"></textarea>
+</div>
+</div>
+
+<div class="row">
+<div class="w-12">
+<div class="section-title">Pentaksiran</div>
+<div class="chips">
+<label class="pill"><input type="checkbox" name="pentaksiran" value="Pemerhatian"> Pemerhatian</label>
+<label class="pill"><input type="checkbox" name="pentaksiran" value="Lisan"> Lisan</label>
+<label class="pill"><input type="checkbox" name="pentaksiran" value="Bertulis"> Bertulis</label>
+<label class="pill"><input type="checkbox" name="pentaksiran" value="Kerja Kumpulan"> Kerja Kumpulan</label>
+<label class="pill"><input type="checkbox" name="pentaksiran" value="Kuiz/Google Form"> Kuiz/Google Form</label>
+</div>
+</div>
+</div>
+
+<div class="toolbar">
+<button class="btn brand" id="btnSave">💾 Simpan RPH</button>
+<button class="btn ghost" id="btnClear">Kosongkan Borang</button>
+</div>
+
+<div class="row">
+<div class="w-12">
+<div class="section-title">Semak Rekod eRPH Ikut Tarikh</div>
+<div class="stack">
+<div class="note">
+<div class="muted">Rekod disimpan <strong>di peranti anda</strong> menggunakan <small class="code">localStorage</small>. Pilih rekod, kemudian “Muatkan” untuk sunting / cetak.</div>
+</div>
+<div class="row">
+<div class="w-9">
+<label>Rekod (skrol untuk lihat lebih banyak)</label>
+<select id="rekodTarikh" size="8" class="scroll" style="width:100%"></select>
+</div>
+<div class="w-3" style="display:flex; flex-direction:column; gap:.5rem; justify-content:flex-end">
+<button class="btn ghost" id="btnLoad">📄 Muatkan</button>
+<button class="btn ghost" id="btnDelete">🗑️ Padam</button>
+<button class="btn ghost" id="btnExportCsv">⬇️ Eksport CSV</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- KANAN: PRATONTON / CETAK -->
+<section class="card">
+<div class="toolbar no-print">
+<button class="btn brand" onclick="window.print()">🖨️ Cetak RPH Sahaja (A4)</button>
+</div>
+
+<div id="panelRPH" class="preview">
+<h2>Rekod Pengajaran Harian (RPH)</h2>
+<div class="kv">
+<div class="label">Tarikh</div><div id="pt-tarikh">—</div>
+<div class="label">Masa</div><div id="pt-masa">—</div>
+<div class="label">Tahun/Kelas</div><div id="pt-tahunKelas">—</div>
+<div class="label">Subjek</div><div id="pt-subjek">—</div>
+<div class="label">Unit/Topik</div><div id="pt-unit">—</div>
+<div class="label">Tajuk</div><div id="pt-tajuk">—</div>
+</div>
+
+<div class="section-title">Standard Kandungan (SK)</div>
+<div id="pt-sk" class="box">—</div>
+
+<div class="section-title" style="margin-top:.8rem">Standard Pembelajaran (SP)</div>
+<div id="pt-sp" class="box">—</div>
+
+<div class="section-title" style="margin-top:.8rem">Objektif PdP</div>
+<div id="pt-objektif" class="box">—</div>
+
+<div class="section-title" style="margin-top:.8rem">Pentaksiran</div>
+<div id="pt-penilaian" class="chips"><span class="chip muted">—</span></div>
+</div>
+</section>
+</div>
+
+<footer class="muted">
+<p>Tip: Untuk Jawi/Arab, klik <em>Jawi/Arab (RTL)</em> dan taip di medan tertentu. Eksport CSV boleh terus diimport ke Google Sheets sebelum dilampirkan dalam Google Classroom.</p>
+</footer>
+</main>
+
+<script>
+(() => {
+// ===== UTIL =====
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const LS_KEY = 'erphRecords';
+
+function getRecords(){
+try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; }
+catch { return []; }
+}
+function setRecords(recs){
+localStorage.setItem(LS_KEY, JSON.stringify(recs));
+}
+function uniqueKey(d){
+return `${d.tarikh||''}|${d.masa||''}|${(d.tahun||'')}-${(d.kelas||'')}|${d.subjek||''}`;
+}
+function sortRecs(recs){
+// Susun paling terkini di atas; gabung tarikh+masa (ISO-friendly)
+return [...recs].sort((a,b)=> `${b.tarikh||''}T${b.masa||''}`.localeCompare(`${a.tarikh||''}T${a.masa||''}`));
+}
+
+// ===== FORM DATA =====
+function currentFormData(){
+const pent = $$('input[name="pentaksiran"]:checked').map(x=>x.value);
+return {
+tarikh: $('#tarikh').value || '',
+masa: $('#masa').value || '',
+tahun: $('#tahun').value || '',
+kelas: $('#kelas').value || '',
+subjek: $('#subjek').value || '',
+unit: $('#unit').value || '',
+tajuk: $('#tajuk').value || '',
+sk: $('#sk').value || '',
+sp: $('#sp').value || '',
+objektif:$('#objektif').value || '',
+pentaksiran: pent,
+_key: '' // isi semasa save
+};
+}
+function fillForm(d){
+if(!d) return;
+$('#tarikh').value = d.tarikh || '';
+$('#masa').value = d.masa || '';
+$('#tahun').value = d.tahun || '';
+$('#kelas').value = d.kelas || '';
+$('#subjek').value = d.subjek || '';
+$('#unit').value = d.unit || '';
+$('#tajuk').value = d.tajuk || '';
+$('#sk').value = d.sk || '';
+$('#sp').value = d.sp || '';
+$('#objektif').value = d.objektif || '';
+// set semula pentaksiran
+$$('input[name="pentaksiran"]').forEach(chk=>{
+chk.checked = (d.pentaksiran||[]).includes(chk.value);
+});
+refreshPreview();
+window.scrollTo({top:0, behavior:'smooth'});
+}
+function clearForm(){
+['tarikh','masa','tahun','kelas','subjek','unit','tajuk','sk','sp','objektif'].forEach(id => { const e = $('#'+id); if(e) e.value=''; });
+$$('input[name="pentaksiran"]').forEach(chk=> chk.checked=false);
+refreshPreview();
+}
+
+// ===== PREVIEW =====
+function textOrDash(v){ return (v && String(v).trim().length)? v : '—'; }
+function renderChips(arr){
+const el = $('#pt-penilaian');
+el.innerHTML = '';
+if(!arr || !arr.length){ el.innerHTML = '<span class="chip muted">—</span>'; return; }
+arr.forEach(v=>{
+const s = document.createElement('span');
+s.className='chip';
+s.textContent = v;
+el.appendChild(s);
+});
+}
+function refreshPreview(){
+const d = currentFormData();
+$('#pt-tarikh').textContent = textOrDash(d.tarikh);
+$('#pt-masa').textContent = textOrDash(d.masa);
+$('#pt-tahunKelas').textContent = (d.tahun||d.kelas) ? `${textOrDash(d.tahun)} / ${textOrDash(d.kelas)}` : '—';
+$('#pt-subjek').textContent = textOrDash(d.subjek);
+$('#pt-unit').textContent = textOrDash(d.unit);
+$('#pt-tajuk').textContent = textOrDash(d.tajuk);
+$('#pt-sk').textContent = textOrDash(d.sk);
+$('#pt-sp').textContent = textOrDash(d.sp);
+$('#pt-objektif').textContent = textOrDash(d.objektif);
+renderChips(d.pentaksiran);
+}
+['tarikh','masa','tahun','kelas','subjek','unit','tajuk','sk','sp','objektif'].forEach(id=>{
+const el = $('#'+id); if(el) el.addEventListener('input', refreshPreview);
+});
+$$('input[name="pentaksiran"]').forEach(el=> el.addEventListener('change', refreshPreview));
+
+// ===== DROPDOWN REKOD =====
+function refreshRekodDropdown(){
+const sel = $('#rekodTarikh');
+const ordered = sortRecs(getRecords());
+sel.innerHTML = '';
+ordered.forEach(rec=>{
+const opt = document.createElement('option');
+const key = uniqueKey(rec);
+opt.value = key;
+opt.dataset.key = key;
+opt.textContent = `${rec.tarikh || '—'} ${rec.masa || ''} • ${rec.tahun || ''}/${rec.kelas || ''} • ${rec.subjek || ''} • ${rec.tajuk || ''}`.replace(/\s+/g,' ').trim();
+sel.appendChild(opt);
+});
+}
+function findRecByKey(key){
+const recs = getRecords();
+return recs.find(r => uniqueKey(r) === key);
+}
+function upsertRecord(d){
+const key = uniqueKey(d);
+d._key = key;
+const recs = getRecords();
+const idx = recs.findIndex(r => uniqueKey(r) === key);
+if(idx >= 0){ recs[idx] = d; } else { recs.push(d); }
+setRecords(recs);
+}
+function deleteByKey(key){
+const recs = getRecords().filter(r => uniqueKey(r)!==key);
+setRecords(recs);
+}
+
+// ===== CSV EXPORT =====
+function toCsv(rows){
+const esc = v => (v==null?'':String(v).replace(/"/g,'""'));
+const header = ["tarikh","masa","tahun","kelas","subjek","unit","tajuk","sk","sp","objektif","pentaksiran"];
+const lines = [header.join(",")];
+rows.forEach(r=>{
+lines.push([
+esc(r.tarikh),esc(r.masa),esc(r.tahun),esc(r.kelas),esc(r.subjek),
+esc(r.unit),esc(r.tajuk),esc(r.sk),esc(r.sp),esc(r.objektif),
+esc((r.pentaksiran||[]).join("|"))
+].map(x=>`"${x}"`).join(","));
+});
+return "\uFEFF" + lines.join("\r\n");
+}
+function download(filename, text, mime){
+const blob = new Blob([text], {type: mime || "text/plain;charset=utf-8"});
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = filename;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(()=>URL.revokeObjectURL(a.href), 2500);
+}
+
+// ===== EVENTS =====
+$('#btnSave').addEventListener('click', ()=>{
+const d = currentFormData();
+if(!d.tarikh){ alert('Sila masukkan Tarikh.'); return; }
+upsertRecord(d);
+refreshRekodDropdown();
+alert('Rekod RPH disimpan ke peranti (localStorage).');
+});
+
+$('#btnClear').addEventListener('click', clearForm);
+
+$('#btnLoad').addEventListener('click', ()=>{
+const sel = $('#rekodTarikh');
+if(sel.selectedIndex < 0){ alert('Pilih satu rekod dahulu.'); return; }
+const key = sel.options[sel.selectedIndex].dataset.key;
+const rec = findRecByKey(key);
+if(!rec){ alert('Rekod tidak ditemui.'); return; }
+fillForm(rec);
+});
+
+$('#btnDelete').addEventListener('click', ()=>{
+const sel = $('#rekodTarikh');
+if(sel.selectedIndex < 0){ alert('Pilih satu rekod dahulu.'); return; }
+const key = sel.options[sel.selectedIndex].dataset.key;
+if(confirm('Padam rekod terpilih? Tindakan tidak boleh diundur.')){
+deleteByKey(key);
+refreshRekodDropdown();
+}
+});
+
+$('#btnExportCsv').addEventListener('click', ()=>{
+const csv = toCsv(sortRecs(getRecords()));
+const today = new Date().toISOString().slice(0,10);
+download(`rekod-erph-${today}.csv`, csv, "text/csv;charset=utf-8");
+});
+
+// Toggle RTL untuk Jawi/Arab (tajuk, SK, SP, objektif)
+$('#btnToggleRTL').addEventListener('click', ()=>{
+['#tajuk','#sk','#sp','#objektif','#pt-tajuk','#pt-sk','#pt-sp','#pt-objektif'].forEach(sel=>{
+const el = $(sel);
+if(el){ el.classList.toggle('rtl'); el.classList.toggle('font-ar'); }
+});
+});
+
+// Init
+refreshPreview();
+refreshRekodDropdown();
+})();
+</script>
+</body>
+</html>
